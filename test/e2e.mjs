@@ -260,6 +260,12 @@ try {
   ok(hay(i, CARLOS.id, /Quedaste como administrador/), 'el primero en escribir /admin queda de administrador');
   i = await escribe(ROSA, '/admin');
   ok(hay(i, ROSA.id, /solo para el administrador/), 'nadie más puede entrar al panel');
+  i = await escribe(CARLOS, '/admin invitar');
+  const tokenAdmin = textos(i, CARLOS.id).join('').match(/start=(a\w+)/)[1];
+  i = await escribe(LUIS, `/start ${tokenAdmin}`);
+  ok(hay(i, LUIS.id, /Ya eres administrador/) && hay(i, CARLOS.id, /Luis ahora también es administrador/), 'un administrador invita a otro con un enlace');
+  i = await escribe(ROSA, `/start ${tokenAdmin}`);
+  ok(hay(i, ROSA.id, /ya se usó/), 'el enlace de administrador sirve una sola vez');
 } catch (e) {
   fallas++;
   console.log(`\nError en la prueba: ${e.stack}`);

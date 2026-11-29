@@ -90,11 +90,13 @@ export class Cerebro extends DurableObject {
   publicacion(id) { return this.uno('SELECT * FROM publicaciones WHERE id=?', id); }
   botUsuario() { return this.ajuste('bot_usuario') || this.env.BOT_USERNAME || null; }
 
-  esAdmin(uid) {
-    const fijos = String(this.env.ADMIN_IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
-    if (fijos.length) return fijos.includes(String(uid));
-    return this.ajuste('admin') === String(uid);
+  admins() {
+    const fijos = String(this.env.ADMIN_IDS || '').split(',');
+    const guardados = String(this.ajuste('admin') || '').split(',');
+    return [...new Set([...fijos, ...guardados].map((s) => s.trim()).filter(Boolean))];
   }
+  esAdmin(uid) { return this.admins().includes(String(uid)); }
+  agregarAdmin(uid) { this.guardarAjuste('admin', [...new Set([...String(this.ajuste('admin') || '').split(',').filter(Boolean), String(uid)])].join(',')); }
 
   // ---------- Entrada desde Telegram ----------
   async procesar(update) {
@@ -183,6 +185,7 @@ export class Cerebro extends DurableObject {
         this.borrarEstado(uid);
         if (/^r\d+$/.test(arg)) return destinatario.reservarPorId(this, m.from, parseInt(arg.slice(1), 10));
         if (arg === 'fruver') return fruver.iniciarRegistro(this, m.from);
+        if (/^a[a-z0-9]+$/i.test(arg)) return this.aceptarAdmin(m.from, arg.slice(1));
         if (/^e[a-z0-9]+$/i.test(arg)) return fruver.unirseAlEquipo(this, m.from, arg.slice(1));
         if (arg === 'recibir' || /^g\d+$/.test(arg)) {
           if (this.destinatario(uid)) return destinatario.ayuda(this, uid);
@@ -203,7 +206,7 @@ export class Cerebro extends DurableObject {
       case 'demo': return soloFruver(() => informes.cargarDemo(this, uid, miembro));
       case 'borrardemo': return soloFruver(() => informes.borrarDemo(this, uid, miembro));
       case 'perfil': return this.perfil(uid);
-      case 'admin': return this.panelAdmin(m.from);
+      case 'admin': return /^invitar/i.test(arg) ? this.invitarAdmin(uid) : this.panelAdmin(m.from);
       case 'plan': return this.cambiarPlan(uid, arg);
       case 'cancelar':
         this.borrarEstado(uid);
@@ -284,10 +287,9 @@ export class Cerebro extends DurableObject {
   // ---------- Administración (Andrés) ----------
   async panelAdmin(from) {
     const uid = from.id;
-    const hayFijos = String(this.env.ADMIN_IDS || '').trim() !== '';
-    if (!hayFijos && !this.ajuste('admin')) {
-      this.guardarAjuste('admin', uid);
-      await this.tg.enviar(uid, '🛠️ Quedaste como administrador de Buen Destino. Nadie más puede usar /admin.');
+    if (!this.admins().length) {
+      this.agregarAdmin(uid);
+      await this.tg.enviar(uid, '🛠️ Quedaste como administrador de Buen Destino. Para sumar a otra persona usa <code>/admin invitar</code>.');
     }
     if (!this.esAdmin(uid)) return this.tg.enviar(uid, 'Este comando es solo para el administrador de Buen Destino.');
 
@@ -309,8 +311,29 @@ export class Cerebro extends DurableObject {
       `<b>Fruterías:</b> ${fruvers.length}\n${lineasF.join('\n') || '-'}\n\n` +
       `<b>Destinatarios:</b> ${totalDest}${totalDest ? ` (${dests.map((d) => `${d.n} ${NOMBRE_TIPO[d.tipo] || esc(d.tipo)}`).join(', ')})` : ''}\n\n` +
       `<b>Últimos 7 días:</b> ${kg(sem.kg)} kg registrados${sem.kg ? `, ${Math.round((sem.kg_dest / sem.kg) * 100)}% llegó a destinatarios` : ''}.\n\n` +
-      'Para cambiar la tarifa: <code>/plan QAP grande</code> (mediana $30.000, grande $60.000).';
+      'Para cambiar la tarifa: <code>/plan QAP grande</code> (mediana $30.000, grande $60.000).\n' +
+      `Administradores: ${this.admins().length}. Para sumar otro: <code>/admin invitar</code>`;
     return this.tg.enviar(uid, texto);
+  }
+
+  async invitarAdmin(uid) {
+    if (!this.esAdmin(uid)) return this.tg.enviar(uid, 'Este comando es solo para el administrador de Buen Destino.');
+    const token = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join('');
+    this.guardarAjuste('admin_invitacion', token);
+    const bot = this.botUsuario();
+    return this.tg.enviar(uid, `🛠️ Mándale este enlace a la persona que quieres sumar como administrador. Sirve una sola vez:\nhttps://t.me/${bot}?start=a${token}`);
+  }
+
+  async aceptarAdmin(from, token) {
+    const esperado = this.ajuste('admin_invitacion');
+    if (!esperado || esperado !== token.toLowerCase()) return this.tg.enviar(from.id, 'Ese enlace de administrador ya se usó o no es válido.');
+    this.guardarAjuste('admin_invitacion', '');
+    this.agregarAdmin(from.id);
+    for (const a of this.admins()) {
+      if (a !== String(from.id)) await this.tg.enviar(Number(a), `🛠️ ${esc(from.first_name || 'Alguien')} ahora también es administrador de Buen Destino.`);
+    }
+    await this.tg.enviar(from.id, '🛠️ Ya eres administrador de Buen Destino.');
+    return this.panelAdmin(from);
   }
 
   async cambiarPlan(uid, arg) {
