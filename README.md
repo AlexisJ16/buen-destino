@@ -7,8 +7,8 @@ Costo: $0. Telegram (bots gratis, sin aprobación) + Cloudflare Workers plan gra
 ## Ponerlo en vivo (una sola vez)
 
 1. **Telegram:** en @BotFather escribe `/newbot` y guarda el token.
-2. **Cloudflare:** en dash.cloudflare.com ve a *Workers & Pages → Create → Import a repository*, conecta GitHub, elige este repositorio y dale *Deploy* (deja el nombre `buen-destino`).
-3. Cuando termine, en el Worker ve a *Settings → Variables and Secrets → Add*: tipo **Secret**, nombre `BOT_TOKEN`, valor el token de BotFather. Guarda.
+2. **Cloudflare:** en el menú izquierdo de dash.cloudflare.com abre *Compute → Workers & Pages* y pulsa el botón azul *Create application* (también sirve Ctrl+K → *Create Worker*). Elige *Import a repository → GitHub*, autoriza solo este repositorio, selecciónalo, deja el nombre `buen-destino`, el comando de build vacío y el de deploy `npx wrangler deploy`, y pulsa *Deploy*.
+3. Cuando termine, en el Worker ve a *Settings → Variables and Secrets → Add*: tipo **Secret**, nombre `BOT_TOKEN`, valor el token de BotFather. Pulsa *Deploy* para guardarlo.
 4. Abre `https://buen-destino.<tu-subdominio>.workers.dev`. La página conecta el bot con Telegram sola y queda "En vivo".
 5. En Telegram crea un grupo (por ejemplo *Canastas Bellavista*) y agrega el bot como administrador: el grupo queda como zona. Escríbele `/admin` al bot (@buen_destino_bot) para quedar como administrador; con `/admin invitar` sacas un enlace de un solo uso para sumar a otro administrador.
 
