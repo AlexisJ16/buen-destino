@@ -266,6 +266,30 @@ try {
   ok(hay(i, LUIS.id, /Ya eres administrador/) && hay(i, CARLOS.id, /Luis ahora también es administrador/), 'un administrador invita a otro con un enlace');
   i = await escribe(ROSA, `/start ${tokenAdmin}`);
   ok(hay(i, ROSA.id, /ya se usó/), 'el enlace de administrador sirve una sola vez');
+
+  titulo('Seguridad e integridad');
+  const repetido = { update_id: 900000, message: { message_id: 900000, from: JUAN, chat: privado(JUAN), date: 0, text: 'papaya 3' } };
+  i = marca();
+  for (let k = 0; k < 2; k++) {
+    await fetch(`${BASE}/telegram`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': SECRETO }, body: JSON.stringify(repetido) });
+  }
+  ok(textos(i, JUAN.id).filter((t) => /Papaya - 3 kg/.test(t)).length === 1, 'si Telegram reenvía el mismo mensaje, la canasta se registra una sola vez');
+  r = await fetch(`${BASE}/telegram`, { method: 'POST', headers: { 'x-telegram-bot-api-secret-token': 'x'.repeat(48) }, body: '{}' });
+  ok(r.status === 401, 'rechaza una clave de Telegram equivocada');
+  const GRUPO_AJENO = { id: -1002, type: 'supergroup', title: 'Grupo de un desconocido' };
+  i = marca();
+  await enviarUpdate({ my_chat_member: { chat: GRUPO_AJENO, from: ROSA, date: 0, old_chat_member: { status: 'left', user: { id: 999 } }, new_chat_member: { status: 'member', user: { id: 999 } } } });
+  ok(desde(i).some((x) => x.metodo === 'leaveChat' && x.datos.chat_id === GRUPO_AJENO.id), 'si alguien que no es administrador mete el bot a su grupo, el bot se sale');
+  ok(!(await (await fetch(`${BASE}/api/estado`)).json()).zonas.some((z) => /desconocido/.test(z.nombre)), 'ese grupo no aparece como zona en la página');
+  const GRUPO_NUEVO = { id: -1003, type: 'supergroup', title: 'Canastas San Antonio' };
+  i = marca();
+  await enviarUpdate({ my_chat_member: { chat: GRUPO_NUEVO, from: CARLOS, date: 0, old_chat_member: { status: 'left', user: { id: 999 } }, new_chat_member: { status: 'administrator', user: { id: 999 } } } });
+  ok(hay(i, GRUPO_NUEVO.id, /zona <b>San Antonio<\/b>/), 'un administrador sí abre zonas nuevas');
+  i = marca();
+  await fetch(`${BASE}/setup`); await fetch(`${BASE}/setup`);
+  ok(desde(i).filter((x) => x.metodo === 'setWebhook').length <= 1, '/setup no se puede usar para saturar a Telegram');
+  const publico = JSON.stringify(await (await fetch(`${BASE}/api/estado`)).json());
+  ok(!/3001234567|Calle 12 Oeste|Comedor de la cuadra/.test(publico), 'la página pública no muestra teléfonos, direcciones ni nombres de destinatarios');
 } catch (e) {
   fallas++;
   console.log(`\nError en la prueba: ${e.stack}`);

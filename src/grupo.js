@@ -94,6 +94,12 @@ export async function cambioDelBot(b, cm) {
   if (estado === 'member' || estado === 'administrator') {
     let z = b.uno('SELECT * FROM zonas WHERE chat_id=?', chat.id);
     const nueva = !z;
+    // Solo un administrador de Buen Destino crea zonas nuevas (antes de que haya uno, cualquiera).
+    if (!z && b.admins().length && !b.esAdmin(cm.from?.id)) {
+      await b.tg.enviar(chat.id, 'Solo el equipo de Buen Destino puede abrir una zona nueva. Si quieres una para tu barrio, pídele al administrador que agregue el bot a este grupo.');
+      await b.tg.llamar('leaveChat', { chat_id: chat.id });
+      return;
+    }
     if (!z) {
       const id = b.uno('INSERT INTO zonas (nombre, titulo, chat_id, activa, creada_en) VALUES (?,?,?,1,?) RETURNING id',
         nombreDeZona(chat.title), chat.title, chat.id, b.ahora()).id;

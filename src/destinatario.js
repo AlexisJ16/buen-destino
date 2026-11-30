@@ -59,7 +59,7 @@ export async function pasoDeRegistro(b, m, est) {
       return true;
     }
     case 'telefono': {
-      const tel = m.contact?.phone_number || (t.replace(/\D/g, '').length >= 7 ? t.replace(/[^\d+]/g, '') : null);
+      const tel = m.contact?.phone_number || (t.replace(/\D/g, '').length >= 7 ? t.replace(/[^\d+]/g, '').slice(0, 20) : null);
       if (!tel) { await b.tg.enviar(uid, 'Toca <b>📱 Compartir mi número</b> o escríbelo.', pedirContacto); return true; }
       d.telefono = tel;
       await terminarRegistro(b, m.from, est);

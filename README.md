@@ -10,7 +10,8 @@ Costo: $0. Telegram (bots gratis, sin aprobación) + Cloudflare Workers plan gra
 2. **Cloudflare:** en el menú izquierdo de dash.cloudflare.com abre *Compute → Workers & Pages* y pulsa el botón azul *Create application* (también sirve Ctrl+K → *Create Worker*). Elige *Import a repository → GitHub*, autoriza solo este repositorio, selecciónalo, deja el nombre `buen-destino`, el comando de build vacío y el de deploy `npx wrangler deploy`, y pulsa *Deploy*.
 3. Cuando termine, en el Worker ve a *Settings → Variables and Secrets → Add*: tipo **Secret**, nombre `BOT_TOKEN`, valor el token de BotFather. Pulsa *Deploy* para guardarlo.
 4. Abre `https://buen-destino.<tu-subdominio>.workers.dev`. La página conecta el bot con Telegram sola y queda "En vivo".
-5. En Telegram crea un grupo (por ejemplo *Canastas Bellavista*) y agrega el bot como administrador: el grupo queda como zona. Escríbele `/admin` al bot (@buen_destino_bot) para quedar como administrador; con `/admin invitar` sacas un enlace de un solo uso para sumar a otro administrador.
+5. Escríbele `/admin` al bot (@buen_destino_bot): el primero que lo hace queda como administrador, y con `/admin invitar` sacas un enlace de un solo uso para sumar a otro.
+6. En Telegram crea un grupo (por ejemplo *Canastas Bellavista*) y agrega el bot como administrador: el grupo queda como zona. Solo los administradores de Buen Destino pueden abrir zonas; si un desconocido mete el bot a su grupo, el bot se sale.
 
 Cada push a `main` se despliega solo.
 
@@ -39,4 +40,4 @@ Precios al por mayor de Cali (SIPSA-DANE, los del documento): naranja $1.552, li
 - `src/ia.js` notas de voz (Whisper) y lectura de facturas (Llama 4 Scout), con plan B escrito si fallan
 - `src/pagina.js` página en vivo con las cifras, la actividad y el QR del bot
 
-`npm test` corre el Worker real contra un Telegram simulado y recorre todo el flujo (67 verificaciones).
+`npm test` corre el Worker real contra un Telegram simulado y recorre todo el flujo (74 verificaciones, incluidas las de seguridad).

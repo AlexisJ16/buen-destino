@@ -11,9 +11,30 @@ import { paginaInicio, paginaConfiguracion } from './pagina.js';
 
 export { Cerebro };
 
+const NOMBRE_WORKER = 'buen-destino'; // igual al "name" de wrangler.jsonc
 const cerebro = (env) => env.CEREBRO.get(env.CEREBRO.idFromName('buen-destino'));
-const html = (cuerpo, status = 200) => new Response(cuerpo, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
-const json = (datos) => new Response(JSON.stringify(datos), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+const SEGURIDAD = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY' };
+const html = (cuerpo, status = 200) => new Response(cuerpo, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEGURIDAD } });
+const json = (datos) => new Response(JSON.stringify(datos), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SEGURIDAD } });
+
+/** Compara sin filtrar por tiempo cuántos caracteres coinciden. */
+function iguales(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+/**
+ * Dirección pública con la que se conecta el webhook. Solo la dirección principal del Worker
+ * (buen-destino.<subdominio>.workers.dev, un dominio propio o localhost en pruebas) puede
+ * mover el webhook; cualquier otra devuelve null y no toca la conexión con Telegram.
+ */
+function origenPublico(url) {
+  const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+  if (url.hostname.endsWith('.workers.dev') && url.hostname.split('.')[0] !== NOMBRE_WORKER) return null;
+  return local ? url.origin : `https://${url.host}`;
+}
 
 export default {
   async fetch(request, env) {
@@ -21,7 +42,7 @@ export default {
     const c = cerebro(env);
 
     if (url.pathname === '/telegram' && request.method === 'POST') {
-      if (request.headers.get('x-telegram-bot-api-secret-token') !== (await secretoWebhook(env.BOT_TOKEN))) {
+      if (!env.BOT_TOKEN || !iguales(request.headers.get('x-telegram-bot-api-secret-token'), await secretoWebhook(env.BOT_TOKEN))) {
         return new Response('no autorizado', { status: 401 });
       }
       const update = await request.json().catch(() => null);
@@ -33,15 +54,19 @@ export default {
 
     if (url.pathname === '/') {
       let aviso = null;
-      if (env.BOT_TOKEN) {
-        const r = await c.configurar(url.origin);
+      const origen = origenPublico(url);
+      if (env.BOT_TOKEN && origen) {
+        const r = await c.configurar(origen);
         if (!r.ok) aviso = r.error;
-      } else {
+      } else if (!env.BOT_TOKEN) {
         aviso = 'El bot aún no tiene su token de Telegram. Guárdalo como secreto BOT_TOKEN en Cloudflare y recarga esta página.';
       }
       return html(paginaInicio(await c.estadisticas(), aviso));
     }
-    if (url.pathname === '/setup') return html(paginaConfiguracion(await c.configurar(url.origin, true)));
+    if (url.pathname === '/setup') {
+      const origen = origenPublico(url);
+      return html(paginaConfiguracion(origen ? await c.configurar(origen, true) : { ok: false, error: 'Abre /setup desde la dirección principal del bot.' }));
+    }
     if (url.pathname === '/api/estado') return json(await c.estadisticas());
     if (url.pathname === '/salud') return new Response('ok');
 

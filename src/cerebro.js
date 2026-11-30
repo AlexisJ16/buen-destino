@@ -40,6 +40,8 @@ const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS precios (fruver_id INTEGER, clave TEXT, precio INTEGER, PRIMARY KEY (fruver_id, clave))`,
   `CREATE TABLE IF NOT EXISTS facturas (id INTEGER PRIMARY KEY AUTOINCREMENT, fruver_id INTEGER, creada_en INTEGER, items TEXT)`,
   `CREATE TABLE IF NOT EXISTS actividad (id INTEGER PRIMARY KEY AUTOINCREMENT, en INTEGER, texto TEXT)`,
+  // Mensajes de Telegram ya atendidos: si Telegram reintenta uno, no se registra dos veces.
+  `CREATE TABLE IF NOT EXISTS vistos (update_id INTEGER PRIMARY KEY, en INTEGER)`,
 ];
 
 const NOMBRE_TIPO = { cocina: 'cocina', fundacion: 'fundación', finca: 'finca', restaurante: 'restaurante', hogar: 'cliente' };
@@ -100,6 +102,10 @@ export class Cerebro extends DurableObject {
 
   // ---------- Entrada desde Telegram ----------
   async procesar(update) {
+    if (Number.isInteger(update.update_id)) {
+      const r = this.run('INSERT OR IGNORE INTO vistos (update_id, en) VALUES (?, ?)', update.update_id, Date.now());
+      if (r.rowsWritten !== 1) return;
+    }
     try {
       if (update.callback_query) return await this.alBoton(update.callback_query);
       if (update.my_chat_member) return await grupo.cambioDelBot(this, update.my_chat_member);
@@ -367,6 +373,7 @@ export class Cerebro extends DurableObject {
 
     // 3. Canastas de días anteriores que nunca se publicaron: nada pasa la noche en la tienda.
     this.run(`UPDATE canastas SET estado='cerrada', destino_en=? WHERE estado='registrada' AND dia<?`, ahora, claveDia(ahora));
+    this.run('DELETE FROM vistos WHERE en<?', Date.now() - 2 * DIA);
 
     // 4. Recordatorios de día de abastecimiento y los informes del sábado y de fin de mes.
     for (const f of this.q('SELECT * FROM fruvers ORDER BY id')) {
@@ -405,8 +412,15 @@ export class Cerebro extends DurableObject {
 
   async configurar(origen, forzar = false) {
     const url = `${origen}/telegram`;
-    if (!forzar && this.ajuste('webhook') === url && this.botUsuario()) return { ok: true, bot: this.botUsuario(), ya: true };
+    const conectado = this.ajuste('webhook') === url && this.botUsuario();
+    if (!forzar && conectado) return { ok: true, bot: this.botUsuario(), ya: true };
     if (!this.env.BOT_TOKEN) return { ok: false, error: 'Falta el secreto BOT_TOKEN en Cloudflare.' };
+    // /setup es público: como mucho una reconexión cada 30 segundos, para que nadie sature a Telegram.
+    const ultimo = Number(this.ajuste('config_en') || 0);
+    if (Date.now() - ultimo < 30_000) {
+      return conectado ? { ok: true, bot: this.botUsuario(), ya: true } : { ok: false, error: 'Estoy conectando el bot. Espera unos segundos y recarga la página.' };
+    }
+    this.guardarAjuste('config_en', Date.now());
     const yo = await this.tg.llamar('getMe');
     if (!yo.ok) return { ok: false, error: `Telegram no aceptó el token: ${yo.description}` };
     const wh = await this.tg.llamar('setWebhook', {

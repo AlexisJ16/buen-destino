@@ -49,7 +49,7 @@ export async function pasoDeRegistro(b, m, est) {
       await b.tg.enviar(uid, '<b>3/4</b> ¿A qué número te pueden contactar los destinatarios que reserven? Toca el botón o escríbelo.', pedirContacto);
       return true;
     case 'telefono': {
-      const tel = m.contact?.phone_number || (t.replace(/\D/g, '').length >= 7 ? t.replace(/[^\d+]/g, '') : null);
+      const tel = m.contact?.phone_number || (t.replace(/\D/g, '').length >= 7 ? t.replace(/[^\d+]/g, '').slice(0, 20) : null);
       if (!tel) return b.tg.enviar(uid, 'Toca <b>📱 Compartir mi número</b> o escríbelo, por ejemplo 3001234567.', pedirContacto).then(() => true);
       d.telefono = tel;
       d.contacto = m.from.first_name || d.nombre;
