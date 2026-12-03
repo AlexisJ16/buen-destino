@@ -214,6 +214,7 @@ export class Cerebro extends DurableObject {
       case 'perfil': return this.perfil(uid);
       case 'admin': return /^invitar/i.test(arg) ? this.invitarAdmin(uid) : this.panelAdmin(m.from);
       case 'plan': return this.cambiarPlan(uid, arg);
+      case 'borrarme': case 'borrar': case 'olvidame': return this.pedirBorrado(uid);
       case 'cancelar':
         this.borrarEstado(uid);
         return this.tg.enviar(uid, 'Listo, cancelado.', quitarTeclado);
@@ -243,6 +244,11 @@ export class Cerebro extends DurableObject {
         case 'anular': aviso = await fruver.anular(this, cb, n(a)); break;
         case 'cerrar': await fruver.cierreManual(this, uid, this.miembro(uid), n(a)); break;
         case 'destino': await fruver.registrarDestino(this, uid, n(a), b); break;
+        case 'borrar':
+          await this.tg.llamar('editMessageReplyMarkup', { chat_id: cb.message?.chat?.id ?? uid, message_id: cb.message?.message_id, reply_markup: { inline_keyboard: [] } });
+          if (a === 'si') await this.borrarUsuario(uid);
+          else await this.tg.enviar(uid, 'Listo, no borré nada.');
+          break;
         case 'informe': {
           const miembro = this.miembro(uid);
           if (!miembro) break;
@@ -288,6 +294,51 @@ export class Cerebro extends DurableObject {
     if (miembro?.rol === 'dueño') botones.push([boton('✏️ Actualizar datos de la frutería', 'rol:fruver')]);
     if (d) botones.push([boton('✏️ Actualizar mis datos de destinatario', 'rol:dest')]);
     return this.tg.enviar(uid, partes.join('\n\n'), botones.length ? teclado(botones) : {});
+  }
+
+  // ---------- Borrar mis datos (/borrarme) ----------
+  async pedirBorrado(uid) {
+    this.borrarEstado(uid);
+    const miembro = this.miembro(uid);
+    const d = this.destinatario(uid);
+    if (!miembro && !d) return this.tg.enviar(uid, 'No tengo datos tuyos guardados. Escribe /start para empezar.', quitarTeclado);
+    const partes = [];
+    if (miembro) {
+      const f = this.fruver(miembro.fruver_id);
+      partes.push(miembro.rol === 'dueño'
+        ? `tu frutería <b>${esc(f?.nombre || '')}</b> con sus canastas, informes y equipo`
+        : `tu lugar en el equipo de <b>${esc(f?.nombre || '')}</b>`);
+    }
+    if (d) partes.push('tus datos de destinatario');
+    return this.tg.enviar(uid, `🗑️ Voy a borrar ${partes.join(' y ')}. No se puede deshacer.\n¿Seguro?`,
+      teclado([[boton('Sí, borrar', 'borrar:si'), boton('Cancelar', 'borrar:no')]]));
+  }
+
+  async borrarUsuario(uid) {
+    const miembro = this.miembro(uid);
+    const f = miembro ? this.fruver(miembro.fruver_id) : null;
+    if (miembro?.rol === 'dueño' && f) {
+      // Lo que esté publicado en el grupo queda como retirado antes de borrar.
+      for (const p of this.q('SELECT id FROM publicaciones WHERE fruver_id=? AND cerrada_en IS NULL', f.id)) {
+        this.run(`UPDATE canastas SET estado='anulada' WHERE publicacion_id=? AND estado IN ('publicada','registrada')`, p.id);
+        this.run('UPDATE publicaciones SET cerrada_en=? WHERE id=?', this.ahora(), p.id);
+        await grupo.actualizarListado(this, p.id);
+      }
+      for (const m of this.q('SELECT user_id FROM miembros WHERE fruver_id=?', f.id)) this.borrarEstado(m.user_id);
+      for (const t of ['canastas', 'publicaciones', 'enviados', 'precios', 'facturas', 'miembros']) this.run(`DELETE FROM ${t} WHERE fruver_id=?`, f.id);
+      this.run('DELETE FROM fruvers WHERE id=?', f.id);
+      this.run(`DELETE FROM actividad WHERE texto=? OR texto LIKE ? OR texto LIKE ? OR texto LIKE ?`,
+        `Se inscribió una frutería: ${f.nombre}`, `${f.codigo} %`, `${f.codigo}:%`, `% del ${f.codigo} (%`);
+    } else if (miembro) {
+      this.run('DELETE FROM miembros WHERE user_id=?', uid);
+    }
+    if (this.destinatario(uid)) {
+      // Sus reservas activas quedan como "va él" para que la frutería conserve el contacto que ya recibió.
+      this.run(`UPDATE canastas SET entrega=COALESCE(entrega, 'recoge') WHERE reservado_por=? AND estado='reservada'`, uid);
+      this.run('DELETE FROM destinatarios WHERE user_id=?', uid);
+    }
+    this.borrarEstado(uid);
+    return this.tg.enviar(uid, '✅ Listo, borré tus datos de Buen Destino. Cuando quieras empezar de cero escribe /start.', quitarTeclado);
   }
 
   // ---------- Administración (Andrés) ----------

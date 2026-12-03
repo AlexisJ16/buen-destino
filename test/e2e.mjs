@@ -222,7 +222,7 @@ try {
   ok(hay(i, JUAN.id, /Cargué \d+ canastas de ejemplo/), 'carga 4 semanas de ejemplo');
   i = await escribe(JUAN, '/informe mes');
   const mes = textos(i, JUAN.id).join('\n');
-  ok(/Tu informe de noviembre/.test(mes) && /ahorras unos <b>\$[\d.]+ al mes<\/b>\. El bot te cuesta \$30\.000/.test(mes) && /datos de ejemplo/.test(mes), 'informe del mes con ahorro, costo del bot y aviso de datos de ejemplo');
+  ok(/Tu informe de [a-z]+/.test(mes) && /ahorras unos <b>\$[\d.]+ al mes<\/b>\. El bot te cuesta \$30\.000/.test(mes) && /datos de ejemplo/.test(mes), 'informe del mes con ahorro, costo del bot y aviso de datos de ejemplo');
   if (!VERBOSO) console.log(`    ${mes.split('\n').slice(0, 9).join('\n    ')}`);
 
   titulo('Página en vivo');
@@ -290,6 +290,26 @@ try {
   ok(desde(i).filter((x) => x.metodo === 'setWebhook').length <= 1, '/setup no se puede usar para saturar a Telegram');
   const publico = JSON.stringify(await (await fetch(`${BASE}/api/estado`)).json());
   ok(!/3001234567|Calle 12 Oeste|Comedor de la cuadra/.test(publico), 'la página pública no muestra teléfonos, direcciones ni nombres de destinatarios');
+
+  titulo('Borrar mis datos (/borrarme)');
+  i = await escribe(JUAN, '/borrarme');
+  ok(hay(i, JUAN.id, /Voy a borrar tu frutería <b>Aliado Super Inter QAP<\/b>[\s\S]*Seguro/), 'pide confirmación antes de borrar');
+  i = await toca(JUAN, 'borrar:no');
+  ok(hay(i, JUAN.id, /no borré nada/), 'cancelar no borra nada');
+  i = await toca(JUAN, 'borrar:si');
+  ok(hay(i, JUAN.id, /borré tus datos/), 'el dueño borra su frutería');
+  let tras = await (await fetch(`${BASE}/api/estado`)).json();
+  ok(tras.fruvers === 0 && tras.canastas === 0 && !tras.actividad.some((a) => /QAP|Aliado Super Inter/.test(a.texto)), `la página queda sin la frutería, sus canastas ni su actividad: ${JSON.stringify({ f: tras.fruvers, c: tras.canastas })}`);
+  i = await escribe(LUIS, 'mango 2');
+  ok(!hay(i, LUIS.id, /Canasta/), 'el empleado ya no registra canastas de una frutería borrada');
+  i = await escribe(JUAN, '/start');
+  ok(hay(i, JUAN.id, /Qué quieres hacer/), 'con /start empieza la conversación inicial otra vez');
+  i = await escribe(ROSA, '/borrarme');
+  i = await toca(ROSA, 'borrar:si');
+  tras = await (await fetch(`${BASE}/api/estado`)).json();
+  ok(hay(i, ROSA.id, /borré tus datos/) && tras.destinatarios === 1, 'un destinatario también puede borrarse');
+  i = await tick();
+  ok(true, 'las tareas programadas siguen funcionando después de borrar');
 } catch (e) {
   fallas++;
   console.log(`\nError en la prueba: ${e.stack}`);

@@ -27,7 +27,7 @@ Por terminal, si prefieres: `npm install`, `npx wrangler login`, `npx wrangler d
 | Cierre | A la hora límite (2 p.m., `/hora` la cambia) el bot pregunta: `1 finca - 2 compost - 3 contenedor`. `/cierre` lo hace al instante. |
 | Informes | Sábado 6 p.m. y último día del mes 7 p.m. También `/informe` y `/informe mes`. `/factura` compara la compra al mayorista con las bajas. |
 
-Otros comandos: `/equipo` (enlace para empleados), `/perfil`, `/codigo`, `/precio tomate 2800`, `/demo` (4 semanas de ejemplo, marcadas como tal; `/borrardemo` las quita), `/admin`, `/admin invitar` y `/plan QAP grande`.
+Otros comandos: `/equipo` (enlace para empleados), `/perfil`, `/codigo`, `/precio tomate 2800`, `/demo` (4 semanas de ejemplo, marcadas como tal; `/borrardemo` las quita), `/admin`, `/admin invitar`, `/plan QAP grande` y `/borrarme` (cada persona borra sus propios datos).
 
 Precios al por mayor de Cali (SIPSA-DANE, los del documento): naranja $1.552, limón $3.796, guayaba $1.852 y $2.400 el kilo para lo demás.
 
@@ -40,4 +40,4 @@ Precios al por mayor de Cali (SIPSA-DANE, los del documento): naranja $1.552, li
 - `src/ia.js` notas de voz (Whisper) y lectura de facturas (Llama 4 Scout), con plan B escrito si fallan
 - `src/pagina.js` página en vivo con las cifras, la actividad y el QR del bot
 
-`npm test` corre el Worker real contra un Telegram simulado y recorre todo el flujo (74 verificaciones, incluidas las de seguridad).
+`npm test` corre el Worker real contra un Telegram simulado y recorre todo el flujo (82 verificaciones, incluidas las de seguridad y /borrarme).

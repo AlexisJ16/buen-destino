@@ -120,7 +120,7 @@ export async function ayuda(b, uid) {
       '1. Mira las canastas en el grupo de tu zona.\n' +
       '2. Toca <b>Reservar</b> o escríbeme el código, por ejemplo <code>QAP 3</code>. El primero en reservar se la lleva.\n' +
       '3. Dime si vas tú o si pides domicilio, y te paso el contacto de la frutería.\n\n' +
-      'Es gratis. Si una canasta tiene precio, se paga directo a la frutería.\n/perfil para ver o cambiar tus datos.',
+      'Es gratis. Si una canasta tiene precio, se paga directo a la frutería.\n/perfil para ver o cambiar tus datos, /borrarme para borrarlos.',
   );
 }
 

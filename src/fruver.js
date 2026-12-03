@@ -512,6 +512,7 @@ export async function ayuda(b, uid) {
       '/cierre - cerrar ya lo publicado\n' +
       '/equipo - invitar a tus empleados\n' +
       '/perfil - tus datos (/codigo, /hora, /precio para ajustarlos)\n' +
-      '/demo - cargar 4 semanas de ejemplo',
+      '/demo - cargar 4 semanas de ejemplo\n' +
+      '/borrarme - borrar tus datos',
   );
 }
