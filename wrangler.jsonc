@@ -12,5 +12,7 @@
   "triggers": { "crons": ["*/5 * * * *"] },
   // IA gratis de Cloudflare para entender notas de voz y leer facturas.
   "ai": { "binding": "AI" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Logos e imágenes de la marca (gratis, no cuentan como peticiones del Worker).
+  "assets": { "directory": "./publico" }
 }

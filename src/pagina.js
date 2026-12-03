@@ -11,12 +11,11 @@ function qrSvg(texto) {
   const n = qr.getModuleCount();
   let d = '';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
-  return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="Código QR para abrir el bot"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" rx="2" fill="#f4f7f5"/><path d="${d}" fill="#0b100e"/></svg>`;
+  return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="Código QR para abrir el bot"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" rx="2" fill="#f5f7fc"/><path d="${d}" fill="#0b0d1a"/></svg>`;
 }
 
-const ICONO = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 13h22l-2.2 11.2A3 3 0 0 1 21.9 27H10.1a3 3 0 0 1-2.9-2.8L5 13Z" fill="currentColor" opacity=".18"/><path d="M5 13h22l-2.2 11.2A3 3 0 0 1 21.9 27H10.1a3 3 0 0 1-2.9-2.8L5 13Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 13l4-7M22 13l-4-7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="19.5" r="3" fill="var(--naranja)"/></svg>`;
 
-export function paginaInicio(e, aviso = null) {
+export function paginaInicio(e, aviso = null, origen = '') {
   const bot = e.bot;
   const enlace = bot ? `https://t.me/${bot}` : null;
   const datos = JSON.stringify(e).replace(/</g, '\\u003c');
@@ -27,23 +26,32 @@ export function paginaInicio(e, aviso = null) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Buen Destino</title>
 <meta name="description" content="Bot de Telegram que registra lo que cada frutería da de baja y lo conecta con cocinas, fundaciones y fincas cercanas.">
-<meta name="theme-color" content="#0b100e">
-<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(ICONO.replace('var(--naranja)', '#ff9b48').replace(/currentColor/g, '#5ee08f'))}">
+<meta name="theme-color" content="#0b0d1a">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Buen Destino">
+<meta property="og:description" content="Lo que sale de la estantería encuentra quién lo aproveche. Bot de Telegram para fruterías de Cali.">
+<meta property="og:image" content="${esc(origen)}/marca/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --fondo: #0b100e; --capa: #111916; --capa2: #16201c; --borde: #22302a; --texto: #e9f1ec; --suave: #93a79d;
-    --verde: #5ee08f; --verde-osc: #1f6b43; --naranja: #ff9b48; --rojo: #ff6b6b;
+    /* Colores de la marca: azul de la bolsa, verde de la mano y fondo azul noche. */
+    --fondo: #0b0d1a; --capa: #10142a; --capa2: #151b33; --borde: #242c49; --texto: #eaf0fb; --suave: #98a3bf;
+    --verde: #6af868; --verde-osc: #0158b1; --naranja: #4d93ff; --azul: #0158b1; --rojo: #ff6b6b;
     --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.55 'DM Sans', system-ui, sans-serif; }
   body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
-    background: radial-gradient(900px 500px at 85% -10%, rgba(94,224,143,.10), transparent 60%),
-                radial-gradient(700px 400px at -10% 30%, rgba(255,155,72,.06), transparent 60%);
+    background: radial-gradient(900px 500px at 85% -10%, rgba(1,88,177,.22), transparent 60%),
+                radial-gradient(700px 400px at -10% 30%, rgba(106,248,104,.06), transparent 60%);
   }
   body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .35;
     background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
@@ -53,30 +61,32 @@ export function paginaInicio(e, aviso = null) {
   a { color: inherit; }
   header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; gap: 12px; }
   .marca { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; text-decoration: none; }
-  .marca svg { width: 30px; height: 30px; color: var(--verde); }
+  .marca img { width: 42px; height: 42px; display: block; margin: -4px 0; }
   .vivo { display: inline-flex; align-items: center; gap: 8px; font: 500 12px/1 var(--mono); color: var(--suave);
-    border: 1px solid var(--borde); border-radius: 999px; padding: 8px 12px; background: rgba(17,25,22,.7); white-space: nowrap; }
-  .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 0 rgba(94,224,143,.6); animation: latido 2s infinite; }
+    border: 1px solid var(--borde); border-radius: 999px; padding: 8px 12px; background: rgba(16,20,42,.7); white-space: nowrap; }
+  .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 0 rgba(106,248,104,.6); animation: latido 2s infinite; }
   .punto.apagado { background: var(--suave); animation: none; }
-  @keyframes latido { 0% { box-shadow: 0 0 0 0 rgba(94,224,143,.55); } 70% { box-shadow: 0 0 0 9px rgba(94,224,143,0); } 100% { box-shadow: 0 0 0 0 rgba(94,224,143,0); } }
+  @keyframes latido { 0% { box-shadow: 0 0 0 0 rgba(106,248,104,.55); } 70% { box-shadow: 0 0 0 9px rgba(106,248,104,0); } 100% { box-shadow: 0 0 0 0 rgba(106,248,104,0); } }
 
   .heroe { display: grid; grid-template-columns: 1.35fr .65fr; gap: 40px; align-items: center; padding: 36px 0 44px; }
   .etiqueta { font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--verde); }
   h1 { font-size: clamp(34px, 5.4vw, 58px); line-height: 1.04; letter-spacing: -.035em; margin: 14px 0 18px; font-weight: 700; }
-  h1 em { font-style: normal; color: var(--naranja); }
+  h1 em { font-style: normal; color: var(--verde); }
   .lead { color: var(--suave); font-size: 18px; max-width: 560px; margin: 0 0 26px; }
   .acciones { display: flex; flex-wrap: wrap; gap: 12px; }
   .boton { display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border-radius: 12px; font-weight: 700; text-decoration: none; transition: transform .15s ease, background .15s ease; }
   .boton:hover { transform: translateY(-1px); }
-  .boton.principal { background: var(--verde); color: #06130c; }
-  .boton.principal:hover { background: #7ff0a8; }
-  .boton.fantasma { border: 1px solid var(--borde); color: var(--texto); background: rgba(17,25,22,.6); }
+  .boton.principal { background: var(--verde); color: #071a0a; }
+  .boton.principal:hover { background: #8dfb8b; }
+  .boton.fantasma { border: 1px solid var(--borde); color: var(--texto); background: rgba(16,20,42,.6); }
   .boton svg { width: 18px; height: 18px; }
 
-  .qr { background: linear-gradient(180deg, var(--capa2), var(--capa)); border: 1px solid var(--borde); border-radius: 20px; padding: 20px; text-align: center; }
-  .qr svg { width: 100%; max-width: 220px; display: block; margin: 0 auto 14px; }
+  .qr { background: linear-gradient(180deg, var(--capa2), var(--capa)); border: 1px solid var(--borde); border-radius: 20px; overflow: hidden; }
+  .portada { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+  .qr-fila { display: grid; grid-template-columns: 128px 1fr; gap: 16px; align-items: center; padding: 16px; }
+  .qr svg { width: 100%; display: block; }
   .qr p { margin: 0; color: var(--suave); font-size: 14px; }
-  .qr b { color: var(--texto); font-family: var(--mono); font-weight: 600; }
+  .qr b { overflow-wrap: anywhere; color: var(--texto); font-family: var(--mono); font-weight: 600; }
 
   .aviso { border: 1px solid rgba(255,155,72,.45); background: rgba(255,155,72,.08); color: #ffd2ad; border-radius: 14px; padding: 14px 16px; margin: 8px 0 0; font-size: 15px; }
 
@@ -95,18 +105,18 @@ export function paginaInicio(e, aviso = null) {
   .panel h2 { margin: 0; padding: 14px 18px; font: 600 13px/1 var(--mono); color: var(--suave); border-bottom: 1px solid var(--borde); display: flex; justify-content: space-between; align-items: center; letter-spacing: .02em; }
   .panel h2 span { color: var(--verde); }
   .feed { list-style: none; margin: 0; padding: 6px 0; }
-  .feed li { display: grid; grid-template-columns: 76px 1fr; gap: 10px; padding: 9px 18px; font-size: 15px; border-bottom: 1px dashed rgba(34,48,42,.7); }
+  .feed li { display: grid; grid-template-columns: 76px 1fr; gap: 10px; padding: 9px 18px; font-size: 15px; border-bottom: 1px dashed rgba(36,44,73,.8); }
   .feed li:last-child { border-bottom: 0; }
   .feed time { font: 400 12px/1.9 var(--mono); color: var(--suave); }
   .feed li.nuevo { animation: entra .6s ease; }
-  @keyframes entra { from { background: rgba(94,224,143,.12); } to { background: transparent; } }
+  @keyframes entra { from { background: rgba(106,248,104,.12); } to { background: transparent; } }
   .vacio { padding: 26px 18px; color: var(--suave); font-size: 15px; }
   .zonas { padding: 16px 18px; display: grid; gap: 12px; }
   .zona { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 12px; background: var(--capa2); }
   .zona b { font-weight: 700; }
   .zona a { font: 600 13px/1 var(--mono); color: var(--verde); text-decoration: none; white-space: nowrap; }
   .disponibles { padding: 0 18px 18px; color: var(--suave); font-size: 15px; }
-  .disponibles strong { color: var(--naranja); font-family: var(--mono); }
+  .disponibles strong { color: var(--verde); font-family: var(--mono); }
   .probar { margin: 0 18px 18px; padding: 14px 14px 14px 34px; border: 1px dashed var(--borde); border-radius: 12px; color: var(--suave); font-size: 14px; display: grid; gap: 6px; }
   .probar b { color: var(--texto); font-weight: 500; }
   .probar code { font-family: var(--mono); color: var(--verde); font-size: 13px; }
@@ -120,20 +130,20 @@ export function paginaInicio(e, aviso = null) {
   .paso .num { font: 600 12px/1 var(--mono); color: var(--verde); }
   .paso h3 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
   .paso p { margin: 0; color: var(--suave); font-size: 14px; }
-  .chat { background: #0d1411; border: 1px solid var(--borde); border-radius: 12px; padding: 10px; display: grid; gap: 6px; font-size: 13px; margin-top: auto; }
+  .chat { background: #0c1022; border: 1px solid var(--borde); border-radius: 12px; padding: 10px; display: grid; gap: 6px; font-size: 13px; margin-top: auto; }
   .b { max-width: 92%; padding: 7px 10px; border-radius: 10px; line-height: 1.35; }
-  .b.yo { justify-self: end; background: var(--verde-osc); color: #e9fff1; border-bottom-right-radius: 3px; }
+  .b.yo { justify-self: end; background: var(--azul); color: #f2f7ff; border-bottom-right-radius: 3px; }
   .b.bot { justify-self: start; background: var(--capa2); border: 1px solid var(--borde); border-bottom-left-radius: 3px; }
   .b code { font-family: var(--mono); font-size: 12px; }
-  .foto { display: block; height: 46px; border-radius: 6px; margin-bottom: 5px; background: repeating-linear-gradient(45deg, rgba(255,155,72,.35) 0 6px, rgba(255,155,72,.18) 6px 12px); display: grid; place-items: center; font: 600 13px var(--mono); color: #fff; }
+  .foto { display: block; height: 46px; border-radius: 6px; margin-bottom: 5px; background: repeating-linear-gradient(45deg, rgba(106,248,104,.35) 0 6px, rgba(106,248,104,.16) 6px 12px); display: grid; place-items: center; font: 600 13px var(--mono); color: #fff; }
 
   footer { border-top: 1px solid var(--borde); padding: 22px 0 34px; color: var(--suave); font-size: 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   footer code { font-family: var(--mono); color: var(--verde); }
 
   @media (max-width: 900px) {
     .heroe { grid-template-columns: 1fr; gap: 26px; padding-top: 18px; }
-    .qr { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; text-align: left; }
-    .qr svg { margin: 0; }
+    .qr { max-width: 440px; }
+    .qr-fila { grid-template-columns: 112px 1fr; }
     .cifras { grid-template-columns: repeat(2, 1fr); }
     .doble { grid-template-columns: 1fr; }
     .pasos { grid-template-columns: repeat(2, 1fr); }
@@ -152,7 +162,7 @@ export function paginaInicio(e, aviso = null) {
 <body>
 <div class="envoltura">
   <header>
-    <a class="marca" href="/">${ICONO}<span>Buen Destino</span></a>
+    <a class="marca" href="/"><img src="/marca/logo.png" alt="" width="38" height="38"><span>Buen Destino</span></a>
     <span class="vivo"><span class="punto${e.configurado ? '' : ' apagado'}" id="punto"></span><span id="estado">${e.configurado ? 'En vivo' : 'Sin conectar'}</span><span class="lugar">&nbsp;- Cali, Colombia</span></span>
   </header>
 
@@ -167,7 +177,7 @@ export function paginaInicio(e, aviso = null) {
       </div>
       ${aviso ? `<p class="aviso">${esc(aviso)}</p>` : ''}
     </div>
-    ${enlace ? `<div class="qr">${qrSvg(enlace)}<p>Escanea para probarlo<br><b>@${esc(bot)}</b></p></div>` : ''}
+    ${enlace ? `<div class="qr"><img class="portada" src="/marca/portada.jpg" alt="Logo de Buen Destino sobre frutas y verduras" width="720" height="720"><div class="qr-fila">${qrSvg(enlace)}<p>Escanea para probarlo<br><b>@${esc(bot)}</b></p></div></div>` : ''}
   </section>
 
   <section aria-label="Cifras en vivo">

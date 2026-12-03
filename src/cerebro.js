@@ -268,13 +268,22 @@ export class Cerebro extends DurableObject {
     const uid = from.id;
     if (this.miembro(uid)) return fruver.ayuda(this, uid);
     if (this.destinatario(uid)) return destinatario.ayuda(this, uid);
-    return this.tg.enviar(
-      uid,
-      `¡Hola, ${esc(from.first_name || '')}! Soy <b>Buen Destino</b> 🧺\n\n` +
-        'Ayudo a las fruterías a registrar en segundos lo que dan de baja, y aviso a cocinas, fundaciones y fincas cercanas para que lo aprovechen en vez de que termine en la basura.\n\n' +
-        '¿Qué quieres hacer?',
-      teclado([[boton('🧺 Tengo una frutería', 'rol:fruver')], [boton('🙌 Quiero recibir canastas', 'rol:dest')]]),
-    );
+    const texto = `¡Hola, ${esc(from.first_name || '')}! Soy <b>Buen Destino</b> 🧺\n\n` +
+      'Ayudo a las fruterías a registrar en segundos lo que dan de baja, y aviso a cocinas, fundaciones y fincas cercanas para que lo aprovechen en vez de que termine en la basura.\n\n' +
+      '¿Qué quieres hacer?';
+    const botones = teclado([[boton('🧺 Tengo una frutería', 'rol:fruver')], [boton('🙌 Quiero recibir canastas', 'rol:dest')]]);
+    // El saludo va con la imagen de la marca; si Telegram no la puede traer, va solo el texto.
+    const foto = this.ajuste('foto_marca') || this.ajuste('webhook')?.replace(/\/telegram$/, '/marca/compartir.jpg');
+    if (foto) {
+      const r = await this.tg.llamar('sendPhoto', { chat_id: uid, photo: foto, caption: texto, parse_mode: 'HTML', ...botones });
+      if (r.ok) {
+        const id = r.result?.photo?.at?.(-1)?.file_id;
+        if (id) this.guardarAjuste('foto_marca', id);
+        return r;
+      }
+      if (this.ajuste('foto_marca')) this.guardarAjuste('foto_marca', '');
+    }
+    return this.tg.enviar(uid, texto, botones);
   }
 
   async ayuda(uid) {

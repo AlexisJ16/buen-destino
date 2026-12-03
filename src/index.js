@@ -61,7 +61,7 @@ export default {
       } else if (!env.BOT_TOKEN) {
         aviso = 'El bot aún no tiene su token de Telegram. Guárdalo como secreto BOT_TOKEN en Cloudflare y recarga esta página.';
       }
-      return html(paginaInicio(await c.estadisticas(), aviso));
+      return html(paginaInicio(await c.estadisticas(), aviso, origen || url.origin));
     }
     if (url.pathname === '/setup') {
       const origen = origenPublico(url);

@@ -63,7 +63,7 @@ const ok = (cond, que) => { pasos++; if (cond) { if (VERBOSO) console.log(`  ✓
 const titulo = (t) => console.log(`\n▶ ${t}`);
 const marca = () => registro.length;
 const desde = (i) => registro.slice(i);
-const textos = (i, chat) => desde(i).filter((r) => (r.metodo === 'sendMessage' || r.metodo === 'editMessageText') && (chat === undefined || r.datos.chat_id === chat)).map((r) => r.datos.text);
+const textos = (i, chat) => desde(i).filter((r) => (r.metodo === 'sendMessage' || r.metodo === 'editMessageText' || (r.metodo === 'sendPhoto' && r.datos.chat_id > 0)) && (chat === undefined || r.datos.chat_id === chat)).map((r) => r.datos.text ?? r.datos.caption);
 const hay = (i, chat, re) => textos(i, chat).some((t) => re.test(t));
 const ultimoTeclado = (i, chat) => desde(i).filter((r) => r.datos.chat_id === chat && r.datos.reply_markup?.inline_keyboard).map((r) => r.datos.reply_markup.inline_keyboard).pop();
 const mostrar = (i) => { if (!VERBOSO) return; for (const r of desde(i)) if (['sendMessage', 'editMessageText', 'sendMediaGroup', 'sendPhoto', 'sendContact'].includes(r.metodo)) console.log(`    [${r.metodo} → ${r.datos.chat_id}] ${(r.datos.text || r.datos.caption || r.datos.phone_number || JSON.stringify(r.datos.media?.map((x) => x.caption)) || '').replace(/\n/g, '\n      ')}`); };
@@ -95,6 +95,11 @@ try {
   ok(/@BuenDestinoPruebaBot/.test(pagina) && /<svg viewBox="-2 -2/.test(pagina), 'muestra el bot y su código QR');
   r = await fetch(`${BASE}/telegram`, { method: 'POST', body: '{}' });
   ok(r.status === 401, 'rechaza llamadas sin la clave de Telegram');
+  for (const [ruta, tipo] of [['/marca/logo.png', 'image/png'], ['/favicon.png', 'image/png'], ['/marca/portada.jpg', 'image/jpeg'], ['/marca/compartir.jpg', 'image/jpeg']]) {
+    r = await fetch(`${BASE}${ruta}`);
+    ok(r.ok && (r.headers.get('content-type') || '').startsWith(tipo), `sirve ${ruta}`);
+  }
+  ok(/<img src="\/marca\/logo\.png"/.test(pagina) && /og:image" content="http[^"]+\/marca\/compartir\.jpg"/.test(pagina), 'la página usa el logo y la imagen para compartir');
 
   titulo('El bot entra al grupo de la zona');
   i = marca();
@@ -106,6 +111,7 @@ try {
   titulo('Inscripción de la frutería (4 preguntas)');
   i = await escribe(JUAN, '/start');
   ok(hay(i, JUAN.id, /Qué quieres hacer/), 'saluda y pregunta el rol');
+  ok(desde(i).some((x) => x.metodo === 'sendPhoto' && x.datos.chat_id === JUAN.id && /\/marca\/compartir\.jpg$/.test(x.datos.photo)), 'el saludo inicial va con la imagen de la marca');
   i = await toca(JUAN, 'rol:fruver');
   ok(hay(i, JUAN.id, /1\/4/), 'pregunta el nombre');
   i = await escribe(JUAN, 'Aliado Super Inter QAP');
